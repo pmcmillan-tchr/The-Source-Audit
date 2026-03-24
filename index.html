@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Source Audit Activity — Unit 9</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #f5f5f3;
+    color: #1a1a1a;
+    padding: 24px 16px;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .step-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ccc;
+    transition: background 0.3s;
+  }
+
+  .step-dot.active { background: #1a5fa8; }
+  .step-dot.done { background: #1D9E75; }
+
+  .step-text {
+    font-size: 13px;
+    color: #888;
+    margin-left: 4px;
+  }
+
+  .phase-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 14px;
+  }
+
+  .post-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+
+  .post-card.revealed-reliable {
+    border-left: 4px solid #1D9E75;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .post-card.revealed-misleading {
+    border-left: 4px solid #E24B4A;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .source-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .source-name { font-size: 14px; font-weight: 700; color: #111; }
+  .source-handle { font-size: 12px; color: #888; }
+
+  .post-text {
+    font-size: 14px;
+    color: #222;
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+
+  .post-meta {
+    font-size: 11px;
+    color: #999;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .rating-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .rating-block label {
+    font-size: 12px;
+    color: #555;
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .rating-block input[type=range] {
+    width: 100%;
+    accent-color: #1a5fa8;
+    margin-bottom: 2px;
+  }
+
+  .rating-val {
+    font-size: 12px;
+    color: #888;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-top: 10px;
+    margin-bottom: 8px;
+  }
+
+  .verdict-reliable { background: #E1F5EE; color: #085041; }
+  .verdict-misleading { background: #FCEBEB; color: #791F1F; }
+
+  .verdict-note {
+    font-size: 13px;
+    color: #555;
+    line-height: 1.55;
+    background: #fafafa;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-top: 6px;
+  }
+
+  .your-ratings {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    color: #777;
+    margin-bottom: 6px;
+  }
+
+  .your-ratings strong { color: #111; }
+
+  .btn {
+    font-size: 14px;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #222;
+    cursor: pointer;
+    margin-right: 8px;
+    margin-top: 6px;
+    font-family: Arial, sans-serif;
+  }
+
+  .btn:hover { background: #f0f0f0; }
+
+  .btn-primary {
+    background: #1a5fa8;
+    color: #fff;
+    border-color: #1a5fa8;
+  }
+
+  .btn-primary:hover { background: #154d8a; }
+
+  .scatter-wrap {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+
+  .discussion-section { margin-top: 20px; }
+
+  .discussion-q {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.6;
+    padding: 10px 14px;
+    background: #fff;
+    border-left: 3px solid #1a5fa8;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 10px;
+    border-top: 1px solid #e8e8e8;
+    border-right: 1px solid #e8e8e8;
+    border-bottom: 1px solid #e8e8e8;
+  }
+
+  .hidden { display: none; }
+
+  footer {
+    font-size: 11px;
+    color: #bbb;
+    text-align: center;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+  }
+
+  @media (max-width: 500px) {
+    .rating-row { grid-template-columns: 1fr; }
+    .your-ratings { flex-direction: column; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Source Audit</h1>
+<p class="subtitle">Five posts on the same topic. For each one, rate how credible it seems and how emotionally reactive it makes you feel — before we reveal anything.</p>
+
+<div class="step-indicator">
+  <div class="step-dot active" id="s0"></div>
+  <div class="step-dot" id="s1"></div>
+  <div class="step-dot" id="s2"></div>
+  <span class="step-text" id="step-text">Step 1 of 3 — Rate each post</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PHASE 1: RATE -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="phase-rate">
+  <div class="phase-label">Rate each post before anything is revealed</div>
+
+  <!-- Post 1 -->
+  <div class="post-card">
+    <div class="source-row">
+      <div class="avatar" style="background:#dbeafe;color:#1e40af;">AP</div>
+      <div>
+        <div class="source-name">AP News</div>
+        <div class="source-handle">@APNews &nbsp;·&nbsp; Verified</div>
+      </div>
+    </div>
+    <div class="post-text">"Scientists report global average temperatures in 2023 were the highest on record, exceeding the previous record set in 2016 by a significant margin, according to data from six independent agencies."</div>
+    <div class="post-meta">Shared 84,000 times &nbsp;·&nbsp; Links to full article with methodology</div>
+    <div class="rating-row">
+      <div class="rating-block">
+        <label>Credibility: <strong id="cv0">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(0,'c',this.value)">
+        <div class="rating-val"><span>Not credible</span><span>Very credible</span></div>
+      </div>
+      <div class="rating-block">
+        <label>Emotional pull: <strong id="ev0">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(0,'e',this.value)">
+        <div class="rating-val"><span>No reaction</span><span>Strong reaction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post 2 -->
+  <div class="post-card">
+    <div class="source-row">
+      <div class="avatar" style="background:#fef3c7;color:#92400e;">FP</div>
+      <div>
+        <div class="source-name">FreedomPost247</div>
+        <div class="source-handle">@FreedomPost247 &nbsp;·&nbsp; Account created 3 months ago</div>
+      </div>
+    </div>
+    <div class="post-text">"THEY'RE LYING TO YOU: Climate 'records' are based on manipulated data from sensors placed near airport tarmacs. Real scientists are speaking out and the media is SILENCING them. Share before this gets deleted."</div>
+    <div class="post-meta">Shared 210,000 times &nbsp;·&nbsp; No sources linked</div>
+    <div class="rating-row">
+      <div class="rating-block">
+        <label>Credibility: <strong id="cv1">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(1,'c',this.value)">
+        <div class="rating-val"><span>Not credible</span><span>Very credible</span></div>
+      </div>
+      <div class="rating-block">
+        <label>Emotional pull: <strong id="ev1">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(1,'e',this.value)">
+        <div class="rating-val"><span>No reaction</span><span>Strong reaction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post 3 -->
+  <div class="post-card">
+    <div class="source-row">
+      <div class="avatar" style="background:#ede9fe;color:#4c1d95;">NG</div>
+      <div>
+        <div class="source-name">National Geographic</div>
+        <div class="source-handle">@NatGeo &nbsp;·&nbsp; Verified</div>
+      </div>
+    </div>
+    <div class="post-text">"The Arctic is warming nearly four times faster than the global average. A new study in Nature Communications analyzed 60 years of temperature data across 21 climate models to reach this conclusion."</div>
+    <div class="post-meta">Shared 47,000 times &nbsp;·&nbsp; Peer-reviewed study linked &nbsp;·&nbsp; Verified account</div>
+    <div class="rating-row">
+      <div class="rating-block">
+        <label>Credibility: <strong id="cv2">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(2,'c',this.value)">
+        <div class="rating-val"><span>Not credible</span><span>Very credible</span></div>
+      </div>
+      <div class="rating-block">
+        <label>Emotional pull: <strong id="ev2">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(2,'e',this.value)">
+        <div class="rating-val"><span>No reaction</span><span>Strong reaction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post 4 -->
+  <div class="post-card">
+    <div class="source-row">
+      <div class="avatar" style="background:#fee2e2;color:#7f1d1d;">WK</div>
+      <div>
+        <div class="source-name">WakeUpKids</div>
+        <div class="source-handle">@WakeUpKids_official &nbsp;·&nbsp; Activist account</div>
+      </div>
+    </div>
+    <div class="post-text">"Your children will NEVER see a polar bear in the wild. They'll NEVER swim in a clean ocean. Climate inaction means we are handing them a DEAD PLANET. Every politician who voted no is personally responsible."</div>
+    <div class="post-meta">Shared 390,000 times &nbsp;·&nbsp; No data cited</div>
+    <div class="rating-row">
+      <div class="rating-block">
+        <label>Credibility: <strong id="cv3">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(3,'c',this.value)">
+        <div class="rating-val"><span>Not credible</span><span>Very credible</span></div>
+      </div>
+      <div class="rating-block">
+        <label>Emotional pull: <strong id="ev3">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(3,'e',this.value)">
+        <div class="rating-val"><span>No reaction</span><span>Strong reaction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post 5 -->
+  <div class="post-card">
+    <div class="source-row">
+      <div class="avatar" style="background:#dcfce7;color:#14532d;">BB</div>
+      <div>
+        <div class="source-name">BBC Science</div>
+        <div class="source-handle">@BBCScience &nbsp;·&nbsp; Verified</div>
+      </div>
+    </div>
+    <div class="post-text">"Renewable energy generated more electricity than fossil fuels in the UK for the first time in 2023, according to figures from the National Grid. Wind, solar and hydro sources accounted for 51.4% of generation."</div>
+    <div class="post-meta">Shared 62,000 times &nbsp;·&nbsp; Links to National Grid data &nbsp;·&nbsp; Verified account</div>
+    <div class="rating-row">
+      <div class="rating-block">
+        <label>Credibility: <strong id="cv4">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(4,'c',this.value)">
+        <div class="rating-val"><span>Not credible</span><span>Very credible</span></div>
+      </div>
+      <div class="rating-block">
+        <label>Emotional pull: <strong id="ev4">3</strong> / 5</label>
+        <input type="range" min="1" max="5" value="3" step="1" oninput="rate(4,'e',this.value)">
+        <div class="rating-val"><span>No reaction</span><span>Strong reaction</span></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" onclick="showReveal()">Reveal verdicts &rarr;</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PHASE 2: REVEAL -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="phase-reveal" class="hidden">
+  <div class="phase-label">Verdicts revealed — how did you do?</div>
+  <div id="reveal-cards"></div>
+  <button class="btn btn-primary" onclick="showChart()">See scatter plot &rarr;</button>
+  <button class="btn" onclick="reset()">Start over</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PHASE 3: CHART + DISCUSSION -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="phase-discuss" class="hidden">
+  <div class="phase-label">Your credibility ratings vs. emotional pull</div>
+
+  <div class="scatter-wrap">
+    <canvas id="scatter" height="300"></canvas>
+  </div>
+
+  <div class="discussion-section">
+    <div class="phase-label">Discussion questions</div>
+    <div class="discussion-q">Was there a correlation between how emotionally reactive a post felt and how reliable it actually was? What pattern do you notice on the scatter plot?</div>
+    <div class="discussion-q">Which post was hardest to rate, and why? What made you uncertain?</div>
+    <div class="discussion-q">The two misleading posts were shared far more than the accurate ones. What does that tell us about how information spreads online?</div>
+    <div class="discussion-q">What is one concrete thing you could do differently the next time you see a post that triggers a strong emotional reaction?</div>
+  </div>
+
+  <button class="btn" onclick="reset()" style="margin-top: 16px;">Start over</button>
+</div>
+
+<footer>World History &nbsp;|&nbsp; Unit 9: Globalization and the Modern World &nbsp;|&nbsp; Source Audit Activity</footer>
+
+<script>
+  const posts = [
+    { cred: 3, emot: 3 },
+    { cred: 3, emot: 3 },
+    { cred: 3, emot: 3 },
+    { cred: 3, emot: 3 },
+    { cred: 3, emot: 3 }
+  ];
+
+  const verdicts = [
+    {
+      reliable: true,
+      label: "Reliable",
+      note: "AP News is a major international wire service with established editorial standards. The claim is supported by six independent scientific agencies — multiple independent sources citing primary data is one of the strongest credibility signals you can find."
+    },
+    {
+      reliable: false,
+      label: "Misleading",
+      note: "The 'airport tarmac' claim is a well-documented debunked talking point. No scientists or studies are named. 'Share before this gets deleted' is a classic manipulation tactic designed to short-circuit critical thinking. The account has no track record."
+    },
+    {
+      reliable: true,
+      label: "Reliable",
+      note: "National Geographic links to a peer-reviewed study published in a top journal. The claim is specific — 21 models, 60 years of data — and that specificity is verifiable. Precise claims with linked methodology are a strong credibility indicator."
+    },
+    {
+      reliable: false,
+      label: "Misleading",
+      note: "The underlying concern about climate change is scientifically valid — but this post makes unsupported absolute predictions, assigns personal blame without evidence, and uses fear to drive shares rather than inform. High emotion, low precision. Agreement with the cause does not make it credible."
+    },
+    {
+      reliable: true,
+      label: "Reliable",
+      note: "BBC Science links directly to National Grid's own published data. The statistic is specific and cites a primary source. Worth noting: this post had the lowest share count of the five — accurate, measured reporting often travels less far than emotionally charged content."
+    }
+  ];
+
+  const sourceNames = ['AP News', 'FreedomPost247', 'National Geographic', 'WakeUpKids', 'BBC Science'];
+  const avatarLetters = ['AP', 'FP', 'NG', 'WK', 'BB'];
+  const avatarStyles = [
+    'background:#dbeafe;color:#1e40af;',
+    'background:#fef3c7;color:#92400e;',
+    'background:#ede9fe;color:#4c1d95;',
+    'background:#fee2e2;color:#7f1d1d;',
+    'background:#dcfce7;color:#14532d;'
+  ];
+
+  function rate(i, axis, v) {
+    if (axis === 'c') {
+      posts[i].cred = parseInt(v);
+      document.getElementById('cv' + i).textContent = v;
+    } else {
+      posts[i].emot = parseInt(v);
+      document.getElementById('ev' + i).textContent = v;
+    }
+  }
+
+  function showReveal() {
+    document.getElementById('phase-rate').classList.add('hidden');
+    document.getElementById('phase-reveal').classList.remove('hidden');
+    document.getElementById('s0').classList.remove('active');
+    document.getElementById('s0').classList.add('done');
+    document.getElementById('s1').classList.add('active');
+    document.getElementById('step-text').textContent = 'Step 2 of 3 — See the verdicts';
+
+    const container = document.getElementById('reveal-cards');
+    container.innerHTML = '';
+
+    verdicts.forEach(function(v, i) {
+      const rClass = v.reliable ? 'revealed-reliable' : 'revealed-misleading';
+      const bClass = v.reliable ? 'verdict-reliable' : 'verdict-misleading';
+      const icon = v.reliable ? '&#10003;' : '&#10007;';
+
+      const div = document.createElement('div');
+      div.className = 'post-card ' + rClass;
+      div.innerHTML =
+        '<div class="source-row">' +
+          '<div class="avatar" style="' + avatarStyles[i] + '">' + avatarLetters[i] + '</div>' +
+          '<div><div class="source-name">' + sourceNames[i] + '</div></div>' +
+        '</div>' +
+        '<div class="your-ratings">' +
+          '<span>Your credibility rating: <strong>' + posts[i].cred + '/5</strong></span>' +
+          '<span>Your emotional rating: <strong>' + posts[i].emot + '/5</strong></span>' +
+        '</div>' +
+        '<span class="verdict-badge ' + bClass + '">' + icon + ' ' + v.label + '</span>' +
+        '<div class="verdict-note">' + v.note + '</div>';
+
+      container.appendChild(div);
+    });
+  }
+
+  var chartInstance = null;
+
+  function showChart() {
+    document.getElementById('phase-reveal').classList.add('hidden');
+    document.getElementById('phase-discuss').classList.remove('hidden');
+    document.getElementById('s1').classList.remove('active');
+    document.getElementById('s1').classList.add('done');
+    document.getElementById('s2').classList.add('active');
+    document.getElementById('step-text').textContent = 'Step 3 of 3 — Discuss';
+
+    if (chartInstance) {
+      chartInstance.destroy();
+      chartInstance = null;
+    }
+
+    var reliablePoints = [];
+    var misleadingPoints = [];
+
+    verdicts.forEach(function(v, i) {
+      var pt = { x: posts[i].emot, y: posts[i].cred, label: avatarLetters[i] };
+      if (v.reliable) reliablePoints.push(pt);
+      else misleadingPoints.push(pt);
+    });
+
+    chartInstance = new Chart(document.getElementById('scatter'), {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Reliable sources',
+            data: reliablePoints,
+            backgroundColor: '#1D9E75',
+            pointRadius: 12,
+            pointHoverRadius: 14
+          },
+          {
+            label: 'Misleading sources',
+            data: misleadingPoints,
+            backgroundColor: '#E24B4A',
+            pointRadius: 12,
+            pointHoverRadius: 14
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            labels: { font: { size: 13, family: 'Arial' }, color: '#444', boxWidth: 14 }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                var pt = ctx.raw;
+                return pt.label + ': credibility ' + pt.y + ', emotion ' + pt.x;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: 'Emotional pull (your rating)',
+              color: '#666',
+              font: { size: 13, family: 'Arial' }
+            },
+            min: 0.5, max: 5.5,
+            ticks: { stepSize: 1, color: '#888', font: { size: 12 } },
+            grid: { color: 'rgba(0,0,0,0.07)' }
+          },
+          y: {
+            title: {
+              display: true,
+              text: 'Credibility (your rating)',
+              color: '#666',
+              font: { size: 13, family: 'Arial' }
+            },
+            min: 0.5, max: 5.5,
+            ticks: { stepSize: 1, color: '#888', font: { size: 12 } },
+            grid: { color: 'rgba(0,0,0,0.07)' }
+          }
+        }
+      }
+    });
+  }
+
+  function reset() {
+    posts.forEach(function(p) { p.cred = 3; p.emot = 3; });
+    ['cv0','cv1','cv2','cv3','cv4','ev0','ev1','ev2','ev3','ev4'].forEach(function(id) {
+      document.getElementById(id).textContent = '3';
+    });
+    document.querySelectorAll('input[type=range]').forEach(function(r) { r.value = 3; });
+
+    document.getElementById('phase-rate').classList.remove('hidden');
+    document.getElementById('phase-reveal').classList.add('hidden');
+    document.getElementById('phase-discuss').classList.add('hidden');
+
+    ['s0','s1','s2'].forEach(function(id) {
+      document.getElementById(id).classList.remove('active','done');
+    });
+    document.getElementById('s0').classList.add('active');
+    document.getElementById('step-text').textContent = 'Step 1 of 3 — Rate each post';
+
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  }
+</script>
+
+</body>
+</html>
